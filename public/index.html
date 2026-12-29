@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Сингулярность — Админ-панель</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0B0E'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%230B0B0E' stroke='%23F5F5F7' stroke-width='2.5'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='7' transform='rotate(-18 32 32)' fill='none' stroke='%23F26C2A' stroke-width='3'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0b0e;
+      --surface: #121318;
+      --surface-2: #181a21;
+      --border: #242733;
+      --text: #f4f4f6;
+      --muted: #8f95a6;
+      --accent: #f26c2a;
+      --accent-hover: #ff7e3e;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input, select {
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .field {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      outline: none;
+      width: 100%;
+    }
+    .input:focus {
+      border-color: var(--accent);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: #3a3e50;
+      background: #20232d;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b0b0e;
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.18);
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .err-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 13px;
+    }
+
+    /* App Shell */
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 550;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.55); }
+    .dot.bad { background: var(--red); }
+
+    /* Nav tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 16px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 550;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab:hover { color: var(--text); background: var(--surface); }
+    .tab.active {
+      color: var(--text);
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    .badge-cnt {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(242, 108, 42, 0.18);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Cards & Grids */
+    .section { margin-top: 20px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 820px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 650;
+      margin: 0;
+    }
+
+    /* Progress bars */
+    .meter-row { margin-bottom: 12px; }
+    .meter-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .meter-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .meter-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    .meter-fill.warn { background: var(--amber); }
+    .meter-fill.danger { background: var(--red); }
+
+    /* Filters & Lists */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .chip:hover { color: var(--text); }
+    .chip.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 190px;
+      max-width: 320px;
+      margin-left: auto;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .row-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .row-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .row-text {
+      font-size: 13.5px;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .row-reason {
+      font-size: 12.5px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    /* Status tags */
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .tag-published { background: rgba(34, 197, 94, 0.14); color: #4ade80; }
+    .tag-pending_review, .tag-pending { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .tag-skipped_ad { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .tag-skipped_duplicate { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+    .tag-skipped_offtopic { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+    .tag-skipped_prefilter, .tag-skipped_old, .tag-skipped_manual {
+      background: rgba(148, 163, 184, 0.1);
+      color: #94a3b8;
+    }
+    .tag-anime { background: rgba(242, 108, 42, 0.16); color: var(--accent); }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 36px 18px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Logs */
+    .log-box {
+      background: #08090c;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      max-height: 65vh;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-err { color: #f87171; }
+    .log-warn { color: #fbbf24; }
+    .log-pub { color: #4ade80; }
+    .log-skip { color: #94a3b8; }
+
+    /* Sources form */
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .inline-form .input { flex: 1; min-width: 150px; }
+    .source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .source-row:last-child { border-bottom: none; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 100;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login screen -->
+  <div id="loginView" class="login-wrap hidden">
+    <form id="loginForm" class="login-card">
+      <div class="brand-row">
+        <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#0B0B0E"/>
+          <circle cx="32" cy="32" r="14" fill="#0B0B0E" stroke="#F5F5F7" stroke-width="2.6"/>
+          <ellipse cx="32" cy="32" rx="24" ry="7" transform="rotate(-18 32 32)" fill="none" stroke="#F26C2A" stroke-width="3.2"/>
+        </svg>
+        <div>
+          <div class="brand-title">Сингулярность</div>
+          <div class="brand-sub">Панель мониторинга @SinSinGun</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pwdInput">Пароль администратора</label>
+        <input id="pwdInput" class="input" type="password" autocomplete="current-password" placeholder="Введите пароль" required />
+      </div>
+      <div id="loginErr" class="err-box hidden"></div>
+      <button id="loginBtn" type="submit" class="btn btn-primary" style="width:100%; margin-top:16px;">Войти</button>
+    </form>
+  </div>
+
+  <!-- Main dashboard -->
+  <div id="appView" class="shell hidden">
+    <header class="topbar">
+      <div class="brand-row">
+        <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#121318" stroke="#242733" stroke-width="2"/>
+          <circle cx="32" cy="32" r="13" fill="#0B0B0E" stroke="#F5F5F7" stroke-width="2.5"/>
+          <ellipse cx="32" cy="32" rx="22" ry="6.5" transform="rotate(-18 32 32)" fill="none" stroke="#F26C2A" stroke-width="3"/>
+        </svg>
+        <div>
+          <div class="brand-title">Сингулярность</div>
+          <div class="brand-sub">
+            <a href="https://t.me/SinSinGun" target="_blank" rel="noreferrer">@SinSinGun</a>
+            <span id="lastSyncText"> · загрузка…</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="status-pill" id="svcPill"><span class="dot" id="svcDot"></span><span id="svcLabel">проверка…</span></span>
+        <button class="btn btn-sm" id="refreshBtn">Обновить</button>
+        <button class="btn btn-sm" id="restartBtn">Перезапуск бота</button>
+        <button class="btn btn-sm" id="logoutBtn">Выйти</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="overview">Обзор</button>
+      <button class="tab" data-tab="reviews">Очередь видео <span id="reviewsBadge" class="badge-cnt hidden">0</span></button>
+      <button class="tab" data-tab="posts">Все посты и отсев</button>
+      <button class="tab" data-tab="sources">Источники</button>
+      <button class="tab" data-tab="logs">Логи</button>
+    </nav>
+
+    <div id="globalErr" class="err-box hidden"></div>
+
+    <!-- Tab: Overview -->
+    <section id="tab-overview" class="section">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Состояние VPS и дайджеста</h2>
+          </div>
+          <div id="sysPanel" style="color:var(--muted);">Загрузка…</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Последние публикации</h2>
+            <a href="https://t.me/SinSinGun" target="_blank" rel="noreferrer" style="font-size:12px;">Открыть канал</a>
+          </div>
+          <div id="recentList" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Reviews -->
+    <section id="tab-reviews" class="section hidden">
+      <div class="panel-head">
+        <h2 class="panel-title">Видео на проверку (перевод / публикация)</h2>
+        <span style="font-size:12px; color:var(--muted);">Перевод с сабами и публикация — в личке @YaMusicUPSoundTest_bot</span>
+      </div>
+      <div id="reviewsList" class="list"></div>
+    </section>
+
+    <!-- Tab: Posts -->
+    <section id="tab-posts" class="section hidden">
+      <div class="filter-bar">
+        <button class="chip active" data-status="all">Все</button>
+        <button class="chip" data-status="published">Опубликованные</button>
+        <button class="chip" data-status="skipped_ad">Реклама</button>
+        <button class="chip" data-status="skipped_duplicate">Дубли</button>
+        <button class="chip" data-status="skipped_offtopic">Оффтоп</button>
+        <button class="chip" data-status="skipped_prefilter">Пре-фильтр</button>
+        <button class="chip" data-status="skipped_old">Старые</button>
+        <button class="chip" data-status="pending_review">На проверке</button>
+        <input id="postsSearch" class="input search-input" type="search" placeholder="Поиск по каналу, тексту, причине…" />
+      </div>
+      <div id="postsList" class="list"></div>
+    </section>
+
+    <!-- Tab: Sources -->
+    <section id="tab-sources" class="section hidden">
+      <div class="two-col" style="margin-top:0;">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Telegram-каналы</h2>
+            <span id="tgCountLbl" style="font-size:12px; color:var(--muted);"></span>
+          </div>
+          <form id="addChannelForm" class="inline-form">
+            <input id="newChannelInput" class="input" placeholder="@username или t.me/..." required />
+            <button type="submit" class="btn btn-primary btn-sm">Добавить</button>
+          </form>
+          <div id="tgSourcesList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">RSS-первоисточники</h2>
+            <span id="rssCountLbl" style="font-size:12px; color:var(--muted);"></span>
+          </div>
+          <form id="addRssForm" class="inline-form">
+            <input id="newRssName" class="input" placeholder="имя (anime_... для аниме)" required style="max-width:170px;" />
+            <input id="newRssUrl" class="input" placeholder="https://.../feed/" required />
+            <button type="submit" class="btn btn-primary btn-sm">Добавить</button>
+          </form>
+          <div id="rssSourcesList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Logs -->
+    <section id="tab-logs" class="section hidden">
+      <div class="panel-head">
+        <h2 class="panel-title">Логи сервиса (journalctl)</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="logLinesSelect" class="input" style="width:auto; padding:6px 10px; font-size:12px;">
+            <option value="60">60 строк</option>
+            <option value="120" selected>120 строк</option>
+            <option value="250">250 строк</option>
+          </select>
+          <button class="btn btn-sm" id="reloadLogsBtn">Обновить логи</button>
+        </div>
+      </div>
+      <div id="logBox" class="log-box">Загрузка…</div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STATUS_LABELS = {
+      published: 'Опубликовано',
+      pending_review: 'На проверке',
+      pending: 'Ждёт решения',
+      skipped_ad: 'Реклама',
+      skipped_duplicate: 'Дубль',
+      skipped_offtopic: 'Оффтоп',
+      skipped_prefilter: 'Пре-фильтр',
+      skipped_old: 'Старый пост',
+      skipped_manual: 'Пропущено вручную',
+    };
+
+    let currentTab = 'overview';
+    let currentPostStatus = 'all';
+    let searchTimer = null;
+    let pollTimer = null;
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso.slice(0, 16);
+      return d.toLocaleString('ru-RU', {
+        timeZone: 'Europe/Moscow',
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }) + ' МСК';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function setGlobalError(msg) {
+      const el = document.getElementById('globalErr');
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    }
+
+    async function apiProxy(path, { method = 'GET', query = {}, body = null } = {}) {
+      const params = new URLSearchParams({ path });
+      for (const [k, v] of Object.entries(query)) {
+        if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+      }
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(`/api/proxy?${params.toString()}`, opts);
+      if (res.status === 401) {
+        showLogin();
+        throw new Error('Сессия истекла, войдите снова.');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    function showLogin() {
+      clearInterval(pollTimer);
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('pwdInput').focus();
+    }
+
+    function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      refreshCurrentTab();
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (!document.hidden) refreshCurrentTab(true);
+      }, 20000);
+    }
+
+    function renderOverview(d) {
+      const isOk = d.service?.status === 'active';
+      document.getElementById('svcDot').className = 'dot ' + (isOk ? 'ok' : 'bad');
+      document.getElementById('svcLabel').textContent = isOk ? 'Бот работает' : `Статус: ${d.service?.status || 'offline'}`;
+      document.getElementById('lastSyncText').textContent = ` · цикл: ${fmtTime(d.last_checked_at)}`;
+
+      const badge = document.getElementById('reviewsBadge');
+      if (d.pending_reviews_count > 0) {
+        badge.textContent = d.pending_reviews_count;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const t = d.today_stats || {};
+      const all = d.total_stats || {};
+      const skippedToday = (t.skipped_ad || 0) + (t.skipped_duplicate || 0) + (t.skipped_offtopic || 0) + (t.skipped_prefilter || 0) + (t.skipped_old || 0);
+      const skippedAll = (all.skipped_ad || 0) + (all.skipped_duplicate || 0) + (all.skipped_offtopic || 0) + (all.skipped_prefilter || 0) + (all.skipped_old || 0);
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Опубликовано сегодня</div>
+          <div class="kpi-val" style="color:#4ade80;">${t.published || 0}</div>
+          <div class="kpi-sub">Всего в базе: ${all.published || 0}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Видео в очереди</div>
+          <div class="kpi-val" style="color:${d.pending_reviews_count ? '#fbbf24' : 'var(--text)'};">${d.pending_reviews_count}</div>
+          <div class="kpi-sub">${d.pending_reviews_count ? 'Ждут решения в личке' : 'Очередь пуста'}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Отсеяно сегодня</div>
+          <div class="kpi-val">${skippedToday}</div>
+          <div class="kpi-sub">Всего: ${skippedAll}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Реклама / Дубли</div>
+          <div class="kpi-val">${all.skipped_ad || 0} / ${all.skipped_duplicate || 0}</div>
+          <div class="kpi-sub">Оффтоп: ${all.skipped_offtopic || 0}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Источники</div>
+          <div class="kpi-val">${(d.sources?.telegram_count || 0) + (d.sources?.rss_count || 0)}</div>
+          <div class="kpi-sub">${d.sources?.telegram_count || 0} ТГ · ${d.sources?.rss_count || 0} RSS</div>
+        </div>
+      `;
+
+      const disk = d.resources?.disk || {};
+      const ram = d.resources?.ram || {};
+      const diskCls = disk.used_pct >= 88 ? 'danger' : (disk.used_pct >= 78 ? 'warn' : '');
+      const ramCls = ram.used_pct >= 88 ? 'danger' : (ram.used_pct >= 75 ? 'warn' : '');
+      const dig = d.digest || {};
+      const digText = dig.sent
+        ? `Отправлен сегодня (${dig.posts_count} постов)`
+        : `Запланирован на ${String(dig.scheduled_hour ?? 21).padStart(2, '0')}:00 МСК`;
+
+      document.getElementById('sysPanel').innerHTML = `
+        <div class="meter-row">
+          <div class="meter-meta"><span>Диск VPS</span><span>${disk.used_gb} / ${disk.total_gb} ГБ (свободно ${disk.free_gb} ГБ · ${disk.used_pct}%)</span></div>
+          <div class="meter-track"><div class="meter-fill ${diskCls}" style="width:${Math.min(100, disk.used_pct || 0)}%"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-meta"><span>Память RAM</span><span>${ram.used_mb} / ${ram.total_mb} МБ (доступно ${ram.available_mb} МБ · ${ram.used_pct}%)</span></div>
+          <div class="meter-track"><div class="meter-fill ${ramCls}" style="width:${Math.min(100, ram.used_pct || 0)}%"></div></div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px; margin-top:14px; font-size:13px; color:var(--text);">
+          <div><span style="color:var(--muted);">Вечерний дайджест:</span> ${esc(digText)}</div>
+          <div><span style="color:var(--muted);">Личка админа для видео:</span> ${d.admin_dm_bound ? 'подключена' : 'не привязана (отправьте /bind 2026 боту)'}</div>
+          <div><span style="color:var(--muted);">Интервал проверки:</span> каждые ${d.check_interval_seconds} сек</div>
+          <div><span style="color:var(--muted);">Запущен с:</span> ${esc(d.service?.active_since || '—')}</div>
+        </div>
+      `;
+
+      const recent = d.recent_published || [];
+      const recentEl = document.getElementById('recentList');
+      if (!recent.length) {
+        recentEl.innerHTML = '<div class="empty">Публикаций пока нет.</div>';
+      } else {
+        recentEl.innerHTML = recent.map(item => `
+          <div class="row-item" style="background:var(--bg);">
+            <div class="row-top">
+              <div class="row-meta">
+                <span>${esc(item.channel.startsWith('rss:') ? item.channel : '@' + item.channel)}</span>
+                <span>·</span>
+                <span>${fmtTime(item.published_at)}</span>
+              </div>
+              ${item.tg_url ? `<a href="${esc(item.tg_url)}" target="_blank" rel="noreferrer" style="font-size:12px;">Пост #${item.tg_message_id}</a>` : ''}
+            </div>
+            <div class="row-text">${esc(item.topic_summary)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderReviews(d) {
+      const items = d.items || [];
+      const el = document.getElementById('reviewsList');
+      const pending = items.filter(i => i.status === 'pending');
+      if (!items.length) {
+        el.innerHTML = '<div class="empty">Очередь видео пуста — новых роликов на проверку пока не поступало.</div>';
+        return;
+      }
+      const banner = pending.length === 0
+        ? '<div class="empty" style="margin-bottom:10px; padding:18px;">Сейчас в очереди нет ожидающих видео. Ниже показана история недавних проверок.</div>'
+        : '';
+
+      el.innerHTML = banner + items.map(item => `
+        <div class="row-item">
+          <div class="row-top">
+            <div class="row-meta">
+              <span class="tag tag-${esc(item.status)}">${esc(STATUS_LABELS[item.status] || item.status)}</span>
+              <span>@${esc(item.channel)}</span>
+              ${item.video_size_mb ? `<span>· ${item.video_size_mb} МБ</span>` : ''}
+              <span>· ${fmtTime(item.created_at)}</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <a href="${esc(item.post_url)}" target="_blank" rel="noreferrer" style="font-size:12px;">Оригинал</a>
+              ${item.status === 'pending' ? `<button class="btn btn-sm btn-danger" onclick="skipReview(${item.id}, this)">Пропустить</button>` : ''}
+            </div>
+          </div>
+          <div class="row-text">${esc(item.topic_summary)}</div>
+          ${item.review_reason ? `<div class="row-reason">${esc(item.review_reason)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderPosts(d) {
+      const items = d.items || [];
+      const el = document.getElementById('postsList');
+      if (!items.length) {
+        el.innerHTML = '<div class="empty">По выбранному фильтру записей нет.</div>';
+        return;
+      }
+      el.innerHTML = items.map(item => `
+        <div class="row-item">
+          <div class="row-top">
+            <div class="row-meta">
+              <span class="tag tag-${esc(item.status)}">${esc(STATUS_LABELS[item.status] || item.status)}</span>
+              <span>${esc(item.channel.startsWith('rss:') ? item.channel : '@' + item.channel)}</span>
+              <span>·</span>
+              <span>${fmtTime(item.created_at)}</span>
+            </div>
+            <div style="display:flex; gap:10px; font-size:12px;">
+              ${item.source_url ? `<a href="${esc(item.source_url)}" target="_blank" rel="noreferrer" style="color:var(--muted);">Источник</a>` : ''}
+              ${item.tg_url ? `<a href="${esc(item.tg_url)}" target="_blank" rel="noreferrer">Пост #${item.tg_message_id}</a>` : ''}
+            </div>
+          </div>
+          ${item.topic_summary ? `<div class="row-text">${esc(item.topic_summary)}</div>` : ''}
+          ${item.reason && item.status !== 'published' ? `<div class="row-reason">${esc(item.reason)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderSources(d) {
+      const tgs = d.telegram || [];
+      const rsss = d.rss || [];
+      document.getElementById('tgCountLbl').textContent = `${tgs.length} шт.`;
+      document.getElementById('rssCountLbl').textContent = `${rsss.length} шт.`;
+
+      document.getElementById('tgSourcesList').innerHTML = tgs.length ? tgs.map(s => `
+        <div class="source-row">
+          <div>
+            <a href="${esc(s.url)}" target="_blank" rel="noreferrer" style="font-weight:550;">@${esc(s.channel)}</a>
+            <div style="font-size:11.5px; color:var(--muted);">проверка: ${fmtTime(s.last_checked_at)}</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="removeChannel('${esc(s.channel)}')">Удалить</button>
+        </div>
+      `).join('') : '<div class="empty">Нет Telegram-каналов.</div>';
+
+      document.getElementById('rssSourcesList').innerHTML = rsss.length ? rsss.map(s => `
+        <div class="source-row">
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-weight:550;">${esc(s.name)}</span>
+              ${s.is_anime ? '<span class="tag tag-anime">ТОП-АНИМЕ</span>' : ''}
+            </div>
+            <div style="font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(s.url)}</div>
+            <div style="font-size:11.5px; color:var(--muted);">проверка: ${fmtTime(s.last_checked_at)}</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="removeRss('${esc(s.name)}')">Удалить</button>
+        </div>
+      `).join('') : '<div class="empty">Нет RSS-лент.</div>';
+    }
+
+    function renderLogs(d) {
+      const lines = d.lines || [];
+      const el = document.getElementById('logBox');
+      if (!lines.length) {
+        el.textContent = 'Логи пусты.';
+        return;
+      }
+      el.innerHTML = lines.map(ln => {
+        let cls = '';
+        if (ln.includes('[ERROR]') || ln.includes('Traceback')) cls = 'log-err';
+        else if (ln.includes('[WARNING]')) cls = 'log-warn';
+        else if (ln.includes('[ОПУБЛИКОВАНО]') || ln.includes('[ДАЙДЖЕСТ')) cls = 'log-pub';
+        else if (ln.includes('[ПРОПУСК')) cls = 'log-skip';
+        return `<div class="${cls}">${esc(ln)}</div>`;
+      }).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function refreshCurrentTab(silent = false) {
+      try {
+        setGlobalError('');
+        // Always refresh overview header status when on overview or periodically
+        if (currentTab === 'overview') {
+          const data = await apiProxy('/api/overview');
+          renderOverview(data);
+        } else if (currentTab === 'reviews') {
+          const [ov, rv] = await Promise.all([apiProxy('/api/overview'), apiProxy('/api/reviews')]);
+          renderOverview(ov);
+          renderReviews(rv);
+        } else if (currentTab === 'posts') {
+          const q = document.getElementById('postsSearch').value.trim();
+          const data = await apiProxy('/api/posts', {
+            query: { status: currentPostStatus, q, limit: 100 },
+          });
+          renderPosts(data);
+        } else if (currentTab === 'sources') {
+          const data = await apiProxy('/api/sources');
+          renderSources(data);
+        } else if (currentTab === 'logs') {
+          const lines = document.getElementById('logLinesSelect').value;
+          const data = await apiProxy('/api/logs', { query: { lines } });
+          renderLogs(data);
+        }
+      } catch (err) {
+        if (!silent) setGlobalError(err.message);
+      }
+    }
+
+    window.skipReview = async function(id, btn) {
+      btn.disabled = true;
+      try {
+        await apiProxy(`/api/reviews/${id}/skip`, { method: 'POST', body: {} });
+        showToast('Видео пропущено.');
+        refreshCurrentTab();
+      } catch (err) {
+        setGlobalError(err.message);
+        btn.disabled = false;
+      }
+    };
+
+    window.removeChannel = async function(ch) {
+      if (!confirm(`Удалить канал @${ch} из парсера?`)) return;
+      try {
+        await apiProxy('/api/sources/channels', { method: 'POST', body: { action: 'remove', channel: ch } });
+        showToast(`Канал @${ch} удалён.`);
+        refreshCurrentTab();
+      } catch (err) { setGlobalError(err.message); }
+    };
+
+    window.removeRss = async function(name) {
+      if (!confirm(`Удалить RSS-ленту ${name}?`)) return;
+      try {
+        await apiProxy('/api/sources/rss', { method: 'POST', body: { action: 'remove', name } });
+        showToast(`RSS ${name} удалена.`);
+        refreshCurrentTab();
+      } catch (err) { setGlobalError(err.message); }
+    };
+
+    // Event bindings
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const errBox = document.getElementById('loginErr');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      try {
+        const password = document.getElementById('pwdInput').value;
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ошибка входа');
+        document.getElementById('pwdInput').value = '';
+        showApp();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/auth', { method: 'DELETE' });
+      showLogin();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      refreshCurrentTab();
+      showToast('Данные обновлены.');
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', async (e) => {
+      if (!confirm('Перезапустить movie-news-bot на VPS?')) return;
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        await apiProxy('/api/service/restart', { method: 'POST', body: {} });
+        showToast('Команда перезапуска отправлена.');
+        setTimeout(() => refreshCurrentTab(), 3000);
+      } catch (err) {
+        setGlobalError(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.querySelectorAll('.tab').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        tabBtn.classList.add('active');
+        currentTab = tabBtn.dataset.tab;
+        document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+        document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
+        refreshCurrentTab();
+      });
+    });
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        currentPostStatus = chip.dataset.status;
+        refreshCurrentTab();
+      });
+    });
+
+    document.getElementById('postsSearch').addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => refreshCurrentTab(), 280);
+    });
+
+    document.getElementById('logLinesSelect').addEventListener('change', () => refreshCurrentTab());
+    document.getElementById('reloadLogsBtn').addEventListener('click', () => refreshCurrentTab());
+
+    document.getElementById('addChannelForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('newChannelInput');
+      try {
+        await apiProxy('/api/sources/channels', {
+          method: 'POST',
+          body: { action: 'add', channel: inp.value.trim() },
+        });
+        inp.value = '';
+        showToast('Канал добавлен (подхватится на следующем цикле).');
+        refreshCurrentTab();
+      } catch (err) { setGlobalError(err.message); }
+    });
+
+    document.getElementById('addRssForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const n = document.getElementById('newRssName');
+      const u = document.getElementById('newRssUrl');
+      try {
+        await apiProxy('/api/sources/rss', {
+          method: 'POST',
+          body: { action: 'add', name: n.value.trim(), url: u.value.trim() },
+        });
+        n.value = '';
+        u.value = '';
+        showToast('RSS-лента добавлена.');
+        refreshCurrentTab();
+      } catch (err) { setGlobalError(err.message); }
+    });
+
+    // Boot
+    (async () => {
+      try {
+        const res = await fetch('/api/auth');
+        const data = await res.json();
+        if (data.authenticated) showApp();
+        else showLogin();
+      } catch {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
